@@ -15,10 +15,12 @@ button:focus-visible{outline:2px solid #a8c7fa;outline-offset:1px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:6px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px 4px;background:var(--bg)}
-.pill{flex:1;max-width:760px;display:flex;align-items:center;height:56px;border-radius:28px;background:var(--pill);padding:0 4px 0 22px;gap:2px}
+.pill{flex:1;max-width:760px;margin-left:auto;display:flex;align-items:center;height:56px;border-radius:28px;background:var(--pill);padding:0 4px 0 22px;gap:2px}
 .pill input{font-size:16px;height:100%}.pill input::placeholder{color:var(--mute)}
 .pill input::-webkit-search-cancel-button{display:none}
-.avatar{position:relative;width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;background:#7b5cbf;color:#fff;font-weight:500;font-size:18px}
+header::after{content:"";flex:none;width:40px}
+@media (max-width:860px){header::after{display:none}}
+.avatar{position:relative;width:44px;height:44px;border-radius:50%;flex:none;margin-right:auto;display:grid;place-items:center;background:#7b5cbf;color:#fff;font-weight:500;font-size:18px}
 .state{position:absolute;right:0;bottom:0;width:12px;height:12px;border-radius:50%;background:#9aa0a6;border:2px solid var(--bg)}.state.ok{background:#6dd58c}.state.err{background:#f28b82}
 .sheet .who{padding:4px 24px 14px;color:var(--mute);font-size:14px;overflow-wrap:anywhere}.sheet .who b{display:block;color:var(--ink);font-size:16px;font-weight:500}
 .wrap{display:flex}
@@ -27,6 +29,7 @@ nav .hd{font-size:22px;padding:12px 28px 16px;color:var(--ink)}
 nav button{display:flex;align-items:center;gap:18px;width:100%;height:56px;padding:0 16px 0 28px;border-radius:0 28px 28px 0;font-size:15px;font-weight:500;text-align:left}
 nav button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 nav button:hover{background:var(--hov)}nav button.on{background:var(--sel)}
+nav .sep{height:1px;background:var(--line);margin:8px 16px 8px 28px}
 nav .t{font-size:13px;color:var(--mute);padding:14px 28px 6px}
 body.open nav{transform:none}
 .scrim{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.5);display:none}body.open .scrim{display:block}
@@ -37,14 +40,28 @@ main{flex:1;padding:8px 12px calc(120px + env(safe-area-inset-bottom))}
 .grid{columns:2;column-gap:10px;max-width:1240px;margin:0 auto 12px}
 @media(min-width:700px){.grid{columns:220px;column-gap:14px}}
 body.lv .grid{columns:1;max-width:640px}
-.note{break-inside:avoid;margin-bottom:10px;border:1px solid var(--line);border-radius:12px;background:var(--c,transparent);overflow:hidden;cursor:pointer;display:block;width:100%;text-align:left}
-.note.cl{border-color:transparent}
+.nw{position:relative;break-inside:avoid;margin-bottom:10px}
+.note{border:1px solid var(--line);border-radius:12px;background:var(--c,transparent);overflow:hidden;cursor:pointer;display:block;width:100%;text-align:left}
+.nw.cl .note{border-color:transparent}
 .note img{display:block;width:100%;height:auto;max-height:340px;object-fit:cover}
 .note .t{font-weight:500;font-size:16px;padding:12px 14px 0;overflow-wrap:anywhere}
 .note .b{padding:10px 14px 12px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:hidden;font-size:14px;line-height:1.4;color:var(--ink)}
 .note .t+.b{padding-top:6px}
 .note .li{display:flex;gap:8px;align-items:flex-start;padding:1px 0}.note .li svg{width:18px;height:18px;margin-top:1px;flex:none;color:var(--mute)}
 .note .more{font-size:12px;color:var(--mute);padding:2px 0 0 26px}
+/* Actions rapides : l'épingle reste visible au toucher ; avec une souris, toute la barre apparaît au survol (ou au clavier). */
+.qa{position:absolute;inset:0;display:flex;align-items:flex-end;gap:2px;padding:0 6px 4px;pointer-events:none}
+.qa button{display:none;width:34px;height:34px;border-radius:50%;place-items:center;color:var(--mute);pointer-events:auto}
+.qa svg{width:18px;height:18px}
+.qa .qp{display:grid;position:absolute;top:2px;right:2px;width:40px;height:40px}
+.nw:has(.qp) .note>:first-child{padding-right:42px}
+@media (hover:hover) and (pointer:fine){
+ .note{padding-bottom:38px}
+ .qa button{display:grid;opacity:0;pointer-events:none;transition:opacity .15s}
+ .qa .qp{top:4px;right:4px;width:34px;height:34px}
+ .nw:hover .qa button,.nw:focus-within .qa button{opacity:1;pointer-events:auto}
+ .qa button:hover{background:rgba(127,127,127,.2);color:var(--ink)}
+}
 .chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 12px}
 .chip{font-size:12px;padding:3px 10px;border-radius:8px;background:rgba(127,127,127,.22);display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 .chip svg{width:14px;height:14px}
@@ -61,6 +78,9 @@ body.lv .grid{columns:1;max-width:640px}
 body.dial-on .dscrim{display:block}body.dial-on .dial{display:flex}body.dial-on .fab svg{transform:rotate(45deg)}
 .edw{position:fixed;inset:0;z-index:50;display:none;background:rgba(0,0,0,.55);align-items:center;justify-content:center}
 .edw.on{display:flex}
+/* Note ou panneau ouvert : la page dessous ne défile plus (la place de la barre de défilement est gardée pour éviter un décalage). */
+html:has(.edw.on,.shw.on){overflow:hidden;scrollbar-gutter:stable}
+.ed .body,.sheet{overscroll-behavior:contain}
 .ed{width:100%;height:100dvh;display:flex;flex-direction:column;background:var(--c,var(--ed));padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
 @media(min-width:700px){.ed{width:640px;height:auto;max-height:88dvh;border-radius:16px;box-shadow:0 8px 32px rgba(0,0,0,.45)}}
 .ed .top{display:flex;align-items:center;gap:10px;padding:10px 14px 4px 8px}
@@ -68,9 +88,10 @@ body.dial-on .dscrim{display:block}body.dial-on .dial{display:flex}body.dial-on 
 .sq{width:52px;height:52px;border-radius:16px;background:var(--btn);display:grid;place-items:center;color:var(--ink)}
 .ed[style*="--c"] .sq{background:rgba(127,127,127,.2)}
 .sq.on{background:var(--sel)}
-.ed .body{overflow-y:auto;padding:8px 22px 12px;flex:1}
+.ed .body{overflow-y:auto;padding:8px 22px 12px;flex:1;display:flex;flex-direction:column}
+.ed .body>*{flex-shrink:0}
 #et{font-size:24px;padding:14px 0 10px}#et::placeholder,#eb::placeholder{color:var(--mute)}
-#eb{resize:none;min-height:40vh;font-size:16px;line-height:1.5;display:block}
+#eb{resize:none;min-height:40vh;flex-grow:1;font-size:16px;line-height:1.5;display:block}
 .eli{display:flex;align-items:center;gap:4px;min-height:44px;margin-left:-10px}
 .eli .cb{width:40px;height:40px;display:grid;place-items:center;color:var(--mute)}
 .eli input{font-size:16px;padding:6px 0}.eli.d input{text-decoration:line-through;color:var(--mute)}
@@ -90,6 +111,9 @@ body.dial-on .dscrim{display:block}body.dial-on .dial{display:flex}body.dial-on 
 .sheet .grab{width:32px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 10px}
 .sheet h3{margin:4px 24px 12px;font-size:16px;font-weight:500}
 .sheet .opt{display:flex;align-items:center;gap:18px;width:100%;min-height:52px;padding:0 24px;text-align:left;font-size:16px}.sheet .opt:hover{background:var(--hov)}
+.sheet .seg{display:flex;gap:8px;padding:0 24px 14px}
+.sheet .seg button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;height:44px;border-radius:22px;border:1px solid var(--line);font-size:14px}
+.sheet .seg button:hover{background:var(--hov)}.sheet .seg button.on{background:var(--sel);border-color:transparent}
 .sheet .opt small{margin-left:auto;color:var(--mute);font-size:14px}
 .sw{display:flex;gap:10px;overflow-x:auto;padding:4px 20px 12px;scroll-snap-type:x mandatory}
 .sw button{flex:none;width:48px;height:48px;border-radius:50%;border:2px solid transparent;background:var(--c);scroll-snap-align:start}
