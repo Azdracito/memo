@@ -1,0 +1,19 @@
+{
+  "name": "memo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "bun src/main.ts",
+    "dev": "bun --watch src/main.ts",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "hono": "^4.13.23",
+    "openid-client": "^6.9.1"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "oauth2-mock-server": "^9.3.0"
+  }
+}

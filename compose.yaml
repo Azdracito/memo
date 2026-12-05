@@ -1,0 +1,11 @@
+services:
+  memo:
+    build: .
+    image: memo:latest
+    container_name: memo
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./data:/data

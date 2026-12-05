@@ -1,0 +1,64 @@
+import { Hono } from "hono";
+import { serveStatic } from "hono/bun";
+import { csrf } from "hono/csrf";
+import { HTTPException } from "hono/http-exception";
+import { secureHeaders } from "hono/secure-headers";
+import type { Config } from "./config";
+import { apiRoutes } from "./http/apiRoutes";
+import { authRoutes } from "./http/authRoutes";
+import type { AppEnv } from "./http/types";
+import type { IdentityProvider, NoteRepository, SessionStore } from "./ports";
+
+export interface AppDeps {
+  config: Config;
+  sessions: SessionStore;
+  idp: IdentityProvider;
+  notes: NoteRepository;
+  publicDir?: string;
+}
+
+/** Assemble l'application HTTP à partir de ses dépendances (aucune n'est créée ici). */
+export function createApp({ config, sessions, idp, notes, publicDir = "./public" }: AppDeps) {
+  const app = new Hono<AppEnv>();
+
+  app.use(
+    "*",
+    secureHeaders({
+      contentSecurityPolicy: {
+        defaultSrc: ["'self'"],
+        imgSrc: ["'self'", "data:"],
+        // Les couleurs des notes passent par des attributs style="--c:…".
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        scriptSrc: ["'self'"],
+        connectSrc: ["'self'"],
+        manifestSrc: ["'self'"],
+        frameAncestors: ["'none'"],
+        formAction: ["'self'"],
+      },
+    }),
+  );
+  // Refuse les écritures venant d'un autre site.
+  app.use("*", csrf({ origin: config.publicUrl.origin }));
+
+  app.get("/healthz", (c) => c.text("ok"));
+  app.route("/auth", authRoutes(config, idp, sessions));
+  app.route("/api", apiRoutes(sessions, notes));
+  app.use(
+    "*",
+    serveStatic({
+      root: publicDir,
+      onFound: (path, c) => {
+        c.header("Cache-Control", /\.(html|js|css|webmanifest)$/.test(path) ? "no-cache" : "public, max-age=86400");
+      },
+    }),
+  );
+
+  app.notFound((c) => c.text("Introuvable", 404));
+  app.onError((error, c) => {
+    if (error instanceof HTTPException) return error.getResponse();
+    console.error(error);
+    return c.json({ error: "erreur interne" }, 500);
+  });
+
+  return app;
+}
