@@ -21,6 +21,12 @@ export interface AppDeps {
 export function createApp({ config, sessions, idp, notes, publicDir = "./dist" }: AppDeps) {
   const app = new Hono<AppEnv>();
 
+  // /healthz lisible depuis un autre site (témoin "En ligne" d'un portail) : déclaré avant secureHeaders
+  // pour passer après lui au retour, et remplacer son Cross-Origin-Resource-Policy: same-origin.
+  app.use("/healthz", async (c, next) => {
+    await next();
+    c.res.headers.set("Cross-Origin-Resource-Policy", "cross-origin");
+  });
   app.use(
     "*",
     secureHeaders({

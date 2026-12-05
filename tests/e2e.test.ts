@@ -116,5 +116,12 @@ test("l'interface est servie avec une politique de sécurité", async () => {
   const res = await req("/");
   expect(res.status).toBe(200);
   expect(res.headers.get("content-security-policy")).toContain("default-src 'self'");
-  expect(await res.text()).toContain("/app.js");
+  expect(await res.text()).toContain('<div id="app">');
+});
+
+test("/healthz peut être interrogé depuis un autre site (portail)", async () => {
+  const res = await req("/healthz");
+  expect(res.status).toBe(200);
+  expect(res.headers.get("cross-origin-resource-policy")).toBe("cross-origin");
+  expect((await req("/")).headers.get("cross-origin-resource-policy")).toBe("same-origin");
 });
