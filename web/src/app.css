@@ -1,0 +1,25 @@
+/* VOICE application mobile native, sobre et dense
+   IDEA un carnet de post-it, chaque note est une carte
+   PICTURE la grille de cartes elle-même, en plein écran
+   COLOUR fond blanc / anthracite, un seul accent jaune pâle (#feefc3) avec du texte noir dessus
+   TYPE police système (Roboto sur Android) ; LAYOUT barre pilule, grille 2 colonnes, éditeur plein écran
+
+   Ici : couleurs, remise à zéro et quelques classes partagées. Le reste est dans chaque composant. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#fff,#28292c);--ed:light-dark(#fff,#202124);--ink:light-dark(#1f1f1f,#e3e3e3);--mute:light-dark(#444746,#c4c7c5);
+  --line:light-dark(#dadce0,#5f6368);--pill:light-dark(#eef1f5,#46474a);--btn:light-dark(#eef1f5,#3a3b3e);--hov:light-dark(#f1f3f4,#36373a);
+  --sheet:light-dark(#fff,#2d2e31);
+  /* accent : fond jaune pâle, texte noir dessus */
+  --acc:#feefc3;--on:#1f1f1f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Google Sans",Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+input,textarea{font:inherit;color:inherit;background:none;border:0;outline:0;width:100%}
+svg.i{width:24px;height:24px;fill:currentColor;flex:none}
+/* Bouton rond à icône. */
+.ib{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:var(--ink)}.ib:hover{background:var(--hov)}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* Note ou panneau ouvert : la page dessous ne défile plus (la place de la barre de défilement est gardée pour éviter un décalage). */
+html:has(.edw,.shw){overflow:hidden;scrollbar-gutter:stable}

@@ -37,7 +37,7 @@ beforeAll(async () => {
     sessions: new SqliteSessionStore(db),
     idp: new OidcProvider(config),
     notes: new SqliteNoteRepository(db),
-    publicDir: "./public",
+    publicDir: "./dist",
   });
 });
 afterAll(() => issuer.stop());

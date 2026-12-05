@@ -18,7 +18,7 @@ export interface AppDeps {
 }
 
 /** Assemble l'application HTTP à partir de ses dépendances (aucune n'est créée ici). */
-export function createApp({ config, sessions, idp, notes, publicDir = "./public" }: AppDeps) {
+export function createApp({ config, sessions, idp, notes, publicDir = "./dist" }: AppDeps) {
   const app = new Hono<AppEnv>();
 
   app.use(
@@ -48,7 +48,11 @@ export function createApp({ config, sessions, idp, notes, publicDir = "./public"
     serveStatic({
       root: publicDir,
       onFound: (path, c) => {
-        c.header("Cache-Control", /\.(html|js|css|webmanifest)$/.test(path) ? "no-cache" : "public, max-age=86400");
+        // Les fichiers de dist/assets portent une empreinte dans leur nom : ils ne changent jamais.
+        let cache = "public, max-age=86400";
+        if (path.includes("/assets/")) cache = "public, max-age=31536000, immutable";
+        else if (/\.(html|js|css|webmanifest)$/.test(path)) cache = "no-cache";
+        c.header("Cache-Control", cache);
       },
     }),
   );

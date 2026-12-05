@@ -3,8 +3,8 @@
 Application de notes personnelle et auto-hébergée : notes texte et listes à cocher, avec couleurs, épingles, archives, corbeille et recherche. Connexion via **OpenID Connect**, un seul utilisateur, et les notes se retrouvent depuis n'importe quel appareil.
 
 - **Serveur** : Bun 1.4 + Hono 4 + SQLite intégré à Bun. Deux dépendances seulement (`hono`, `openid-client`).
-- **Interface** : HTML, CSS et JavaScript sans framework (~280 lignes), installable sur l'écran d'accueil du téléphone.
-- **Docker** : un conteneur `oven/bun:1.4-alpine`, un volume.
+- **Interface** : Svelte 5 + Vite (dossier `web/`, compilé dans `dist/`), installable sur l'écran d'accueil du téléphone. Import de notes Google Keep (Takeout) et .txt / .md.
+- **Docker** : un conteneur `oven/bun:1.4-alpine` (l'interface y est compilée au build), un volume.
 
 ## Démarrage
 
@@ -64,7 +64,12 @@ src/
   infra/oidcProvider.ts          OpenID Connect (code + PKCE) avec openid-client
   http/authRoutes.ts             /auth/login, /auth/callback, /auth/logout
   http/apiRoutes.ts              /api/me, /api/notes
-public/                          index.html, app.js, app.css, manifest, icônes
+web/                             interface (Svelte 5 + Vite), compilée dans dist/
+  index.html                     coquille HTML + icônes (sprite SVG)
+  public/                        copié tel quel : theme.js (thème appliqué avant l'affichage), manifest, icônes
+  src/App.svelte                 assemble l'écran
+  src/components/                Header, Nav, NoteList, NoteCard, Editor, Sheet, Fab, Toast, Icon
+  src/lib/                       logique sans affichage : notes, envoi au serveur, historique des écrans, import
 tests/                           tests unitaires + parcours OIDC complet avec un faux fournisseur
 ```
 
@@ -88,7 +93,9 @@ Si deux appareils modifient la même note, la version la plus récente est gard�
 ```bash
 bun install
 bun test           # 11 tests, dont un parcours OIDC complet
-bun run dev        # avec un .env renseigné
+bun run dev        # serveur sur :3000, avec un .env renseigné
+bun run dev:web    # interface sur :5173, qui relaie /api et /auth vers :3000
+bun run build      # web/ → dist/, que le serveur sert
 ```
 
 ## Raccourcis clavier (PC)
