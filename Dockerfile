@@ -1,12 +1,10 @@
 # syntax=docker/dockerfile:1
-# bun.lock n'a pas encore été régénéré avec Svelte et Vite : remettre --frozen-lockfile
-# sur les deux « bun install » une fois `bun install` lancé et bun.lock commité.
 
 # Interface : web/ → dist/
 FROM oven/bun:1.4-alpine AS web
 WORKDIR /app
 COPY package.json bun.lock ./
-RUN bun install
+RUN bun install --frozen-lockfile
 COPY vite.config.ts ./
 COPY web ./web
 RUN bun run build
@@ -14,7 +12,7 @@ RUN bun run build
 FROM oven/bun:1.4-alpine AS deps
 WORKDIR /app
 COPY package.json bun.lock ./
-RUN bun install --production
+RUN bun install --frozen-lockfile --production
 
 FROM oven/bun:1.4-alpine
 WORKDIR /app
