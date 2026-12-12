@@ -250,6 +250,7 @@
     let y = e.clientY;
     let raf = 0;
     row.classList.add("drag");
+    navigator.vibrate?.(10);
     try { h.setPointerCapture(e.pointerId); } catch {}
 
     const place = () => {
@@ -431,7 +432,13 @@
   .dh :global(svg){width:18px;height:18px}
   .eli:hover .dh,.eli:focus-within .dh{opacity:1}
   .eli.d .dh{visibility:hidden}
-  @media(hover:none){.dh{opacity:.6}}
+  /* Au doigt : poignée plus grande, toujours visible, et éloignée du bord de l'écran (où glisser déclenche le geste Retour du téléphone). */
+  @media (pointer:coarse){
+    .eli{margin-left:-10px}
+    .dh{width:40px;height:44px;margin-top:-2px;opacity:.8}
+    .dh :global(svg){width:22px;height:22px}
+    .body .addi{margin-left:42px}
+  }
   .eli:global(.drag){position:relative;z-index:1;transition:none;background:var(--c,var(--ed));box-shadow:0 2px 10px rgba(0,0,0,.25);border-radius:8px}
   .eli:global(.drag) .dh{cursor:grabbing;opacity:1}
   .cb{flex:none;width:40px;height:40px;display:grid;place-items:center;color:var(--mute)}
