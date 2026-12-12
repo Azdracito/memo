@@ -1,6 +1,8 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import Icon from "./Icon.svelte";
   import NoteCard from "./NoteCard.svelte";
+  import { exitSelect, sel } from "../lib/selection.svelte";
   import { db, drop, prefs } from "../lib/store.svelte";
   import { openSheet, ui } from "../lib/ui.svelte";
 
@@ -20,6 +22,18 @@
   const isPinned = (n: { pinned: boolean; archived: boolean }) => grouped && n.pinned && !n.archived;
   const pinned = $derived(notes.filter(isPinned));
   const others = $derived(notes.filter((n) => !isPinned(n)));
+
+  // Changer d'écran ou de recherche retire de la sélection les notes qui ne sont plus affichées.
+  $effect(() => {
+    const ids = notes.map((n) => n.id);
+    sel.visible = ids;
+    untrack(() => {
+      const keep = sel.ids.filter((id) => ids.includes(id));
+      if (keep.length === sel.ids.length) return;
+      if (keep.length) sel.ids = keep;
+      else exitSelect();
+    });
+  });
 
   const empty = $derived<[string, string]>(
     q ? ["bulb", "Aucune note correspondante."]

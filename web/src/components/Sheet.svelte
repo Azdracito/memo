@@ -93,7 +93,7 @@
       <h3>Couleur</h3>
       <div class="sw">
         {#each COLORS as [c, label] (label)}
-          <button aria-label={label} class:none={!c} class:on={s.note.color === c} style:--c={c || "transparent"} onclick={() => { s.note.color = c; s.changed(); }}>
+          <button aria-label={label} class:none={!c} class:on={s.color === c} style:--c={c || "transparent"} onclick={() => { s.color = c; s.pick(c); }}>
             {#if !c}<Icon name="close" />{/if}
           </button>
         {/each}

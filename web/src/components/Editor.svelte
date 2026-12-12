@@ -240,7 +240,7 @@
 
     <div class="bot">
       <button class="rd" aria-label={n.list ? "Passer en texte" : "Cases à cocher"} onclick={mode}><Icon name={n.list ? "text" : "check"} /></button>
-      <button class="rd" aria-label="Couleur" onclick={() => openSheet({ kind: "color", note: n, changed: commit })}><Icon name="palette" /></button>
+      <button class="rd" aria-label="Couleur" onclick={() => openSheet({ kind: "color", color: n.color, pick: (c) => { n.color = c; commit(); } })}><Icon name="palette" /></button>
       <span class="meta">{meta}</span>
       <button class="rd" aria-label="Plus d'options" onclick={() => openSheet({ kind: "more" })}><Icon name="more" /></button>
     </div>

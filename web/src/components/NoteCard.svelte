@@ -5,6 +5,7 @@
   import { clone, norm, plural } from "../lib/notes";
   import type { Note } from "../lib/notes";
   import { drop, duplicate, save } from "../lib/store.svelte";
+  import { isSelected, selecting, startSelect, toggleSelect } from "../lib/selection.svelte";
   import { openSheet, toast } from "../lib/ui.svelte";
 
   let { n }: { n: Note } = $props();
@@ -13,7 +14,33 @@
   const done = $derived(n.items.filter((x) => x.d));
   const isEmpty = $derived(!n.title && !n.body && !n.items.length);
 
+  /* Appui long (0,45 s sans bouger) : sélectionne la note ; le clic qui suit est ignoré. */
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let start: [number, number] = [0, 0];
+  let pressed = false;
+  function down(e: PointerEvent) {
+    if (e.button) return;
+    pressed = false;
+    start = [e.clientX, e.clientY];
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      pressed = true;
+      navigator.vibrate?.(15);
+      startSelect(n.id);
+    }, 450);
+  }
+  function move(e: PointerEvent) {
+    if (Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 10) clearTimeout(timer);
+  }
+  const cancel = () => clearTimeout(timer);
+  // Au doigt, l'appui long ouvre sinon le menu du navigateur.
+  const noMenu = (e: MouseEvent) => (e as PointerEvent).pointerType !== "mouse" && e.preventDefault();
+
+  const picked = $derived(isSelected(n.id));
+
   function openNote() {
+    if (pressed) return void (pressed = false);
+    if (selecting()) return toggleSelect(n.id);
     if (n.trashed) openSheet({ kind: "trashed", id: n.id });
     else openEd(n.id);
   }
@@ -29,7 +56,7 @@
   const archive = () => change(() => { n.archived = !n.archived; if (n.archived) n.pinned = false; }, n.archived ? "Note désarchivée" : "Note archivée");
   const trash = () => change(() => { n.trashed = true; n.pinned = false; }, "Note placée dans la corbeille");
   const restore = () => change(() => { n.trashed = false; }, "Note restaurée");
-  const color = () => openSheet({ kind: "color", note: n, changed: () => save(n) });
+  const color = () => openSheet({ kind: "color", color: n.color, pick: (c) => { n.color = c; save(n); } });
   function copy() {
     duplicate(n);
     toast("Copie créée");
@@ -44,8 +71,18 @@
   }
 </script>
 
-<div class="nw" class:cl={!!n.color} style:--c={n.color || null}>
-  <button class="note" onclick={openNote}>
+<div class="nw" class:cl={!!n.color} class:sel={selecting()} class:on={picked} style:--c={n.color || null}>
+  <button
+    class="note"
+    aria-pressed={selecting() ? picked : undefined}
+    onclick={openNote}
+    onpointerdown={down}
+    onpointermove={move}
+    onpointerup={cancel}
+    onpointercancel={cancel}
+    onpointerleave={cancel}
+    oncontextmenu={noMenu}
+  >
     {#if n.title}<div class="t">{n.title}</div>{/if}
     {#if n.list && n.items.length}
       <div class="b ls">
@@ -58,6 +95,7 @@
     {/if}
     {#if isEmpty}<div class="b mute">Note vide</div>{/if}
   </button>
+  {#if picked}<span class="ck"><Icon name="tick" /></span>{/if}
   <div class="qa">
     {#if n.trashed}
       <button title="Restaurer" aria-label="Restaurer" onclick={restore}><Icon name="restore" /></button>
@@ -76,6 +114,14 @@
   .nw{position:relative;break-inside:avoid;margin-bottom:10px}
   .note{border:1px solid var(--line);border-radius:12px;background:var(--c,transparent);overflow:hidden;cursor:pointer;display:block;width:100%;text-align:left}
   .nw.cl .note{border-color:transparent}
+  /* Pas de loupe ni de menu « copier » pendant l'appui long. */
+  .note{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+  /* Sélection : les actions de la carte laissent la place ; la note choisie est entourée et cochée. */
+  .nw.sel .qa{display:none}
+  .nw.sel .note > :first-child{padding-right:14px}
+  .nw.on .note{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+  .ck{position:absolute;top:-7px;left:-7px;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--bg);pointer-events:none}
+  .ck :global(svg){width:16px;height:16px}
   .t{font-weight:500;font-size:16px;padding:12px 14px 0;overflow-wrap:anywhere}
   .b{padding:10px 14px 12px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:hidden;font-size:14px;line-height:1.4;color:var(--ink)}
   .b.ls{white-space:normal}

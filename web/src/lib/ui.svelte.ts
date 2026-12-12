@@ -1,6 +1,5 @@
 /* État de l'interface : écran affiché, recherche, panneau du bas, message temporaire. */
 import { openLayer } from "./layers";
-import type { Note } from "./notes";
 
 export type View = "notes" | "archive" | "trash";
 export interface User {
@@ -11,7 +10,7 @@ export interface User {
 /** Contenu du panneau du bas. */
 export type SheetState =
   | { kind: "confirm"; msg: string; ok: string; run: () => void }
-  | { kind: "color"; note: Note; changed: () => void }
+  | { kind: "color"; color: string; pick: (c: string) => void }
   | { kind: "account" }
   | { kind: "more" } // options de la note ouverte
   | { kind: "trashed"; id: string }; // note de la corbeille

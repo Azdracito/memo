@@ -5,12 +5,14 @@
   import Header from "./components/Header.svelte";
   import Nav from "./components/Nav.svelte";
   import NoteList from "./components/NoteList.svelte";
+  import SelectBar from "./components/SelectBar.svelte";
   import Sheet from "./components/Sheet.svelte";
   import Toast from "./components/Toast.svelte";
   import { api } from "./lib/api";
   import { ed, openEd } from "./lib/editor.svelte";
   import { back, hasLayers } from "./lib/layers";
   import { load } from "./lib/store.svelte";
+  import { selecting } from "./lib/selection.svelte";
   import { ui } from "./lib/ui.svelte";
   import type { User } from "./lib/ui.svelte";
 
@@ -48,11 +50,12 @@
 <svelte:document {onvisibilitychange} />
 
 <Header bind:search />
+{#if selecting()}<SelectBar />{/if}
 <div class="wrap">
   <Nav />
   <main><NoteList /></main>
 </div>
-<Fab />
+{#if !selecting()}<Fab />{/if}
 {#if ed.note}<Editor note={ed.note} />{/if}
 {#if ui.sheet}<Sheet sheet={ui.sheet} />{/if}
 <Toast />

@@ -31,6 +31,7 @@ export function backTo(name: string) {
 }
 
 export const hasLayers = () => stack.length > 0;
+export const topLayer = (): string | undefined => stack.at(-1)?.name;
 
 addEventListener("hashchange", () => {
   const h = location.hash.slice(1);
