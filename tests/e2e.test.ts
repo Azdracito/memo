@@ -89,6 +89,19 @@ test("connexion OIDC puis notes retrouvées depuis un autre appareil", async () 
   expect(await (await req("/api/notes", { headers: { cookie: phone } })).json()).toEqual([]);
 });
 
+test("un appareil en retard reçoit un conflit au lieu d'écraser", async () => {
+  const phone = await login();
+  const pc = await login();
+  const put = (cookie: string, title: string, updated: number, base: number) =>
+    req("/api/notes/sync", { method: "PUT", headers: { ...json, cookie }, body: JSON.stringify({ data: { title }, updated, base }) });
+
+  expect((await put(phone, "10h30", 1030, 0)).status).toBe(204);
+  expect((await put(pc, "10h35", 1035, 1030)).status).toBe(204);
+  const res = await put(phone, "11h", 1100, 1030);
+  expect(res.status).toBe(409);
+  expect(await res.json()).toEqual({ id: "sync", data: { title: "10h35" }, updated: 1035 });
+});
+
 test("une note invalide est refusée", async () => {
   const s = await login();
   const res = await req("/api/notes/abc", { method: "PUT", headers: { ...json, cookie: s }, body: '{"data":"x","updated":1}' });

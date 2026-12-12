@@ -2,7 +2,7 @@
 import { backTo, openLayer } from "./layers";
 import { blank, clone, hasContent, norm } from "./notes";
 import type { Note } from "./notes";
-import { db, drop, flush, put, save } from "./store.svelte";
+import { db, drop, editing, flush, put, save } from "./store.svelte";
 import { toast } from "./ui.svelte";
 
 export const ed = $state({
@@ -30,6 +30,8 @@ export function openEd(id: string | null, init: Partial<Note> = {}, replace = fa
   ed.note = src ? norm(clone(src)) : Object.assign(blank(), init);
   ed.isNew = !src;
   ed.skip = false;
+  editing.id = ed.note.id;
+  editing.refresh = refresh;
   ed.saved = JSON.stringify(ed.note);
   openLayer("note", closeEd, replace);
 }
@@ -48,6 +50,20 @@ export function live() {
   timer = setTimeout(commit, 500);
 }
 
+/**
+ * Version arrivée du serveur pour la note ouverte (modifiée sur un autre appareil). Refusée si des
+ * modifications ne sont pas encore enregistrées, sauf `force` (conflit : elles sont déjà gardées en copie).
+ */
+function refresh(n: Note, force = false): boolean {
+  const cur = ed.note;
+  if (!cur || cur.id !== n.id) return false;
+  if (!force && JSON.stringify(cur) !== ed.saved) return false;
+  clearTimeout(timer);
+  Object.assign(cur, norm(n));
+  ed.saved = JSON.stringify(cur);
+  return true;
+}
+
 function closeEd() {
   clearTimeout(timer);
   const n = ed.note;
@@ -60,6 +76,8 @@ function closeEd() {
       toast("Note vide supprimée");
     }
   }
+  editing.id = null;
+  editing.refresh = null;
   ed.note = null;
 }
 

@@ -29,7 +29,9 @@ export function apiRoutes(sessions: SessionStore, notes: NoteRepository) {
 
   app.put("/notes/:id", bodyLimit({ maxSize: 1024 * 1024 }), async (c) => {
     try {
-      notes.save(parseNote(c.req.param("id"), await c.req.json().catch(() => null)));
+      const current = notes.save(parseNote(c.req.param("id"), await c.req.json().catch(() => null)));
+      // Modifiée sur un autre appareil depuis : on renvoie la version enregistrée, l'interface choisit.
+      if (current) return c.json(current, 409);
       return c.body(null, 204);
     } catch (error) {
       if (error instanceof ValidationError) return c.json({ error: error.message }, 400);

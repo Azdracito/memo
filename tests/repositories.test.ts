@@ -20,6 +20,19 @@ describe("SqliteNoteRepository", () => {
     repo.save({ id: "a", data: { title: "ancien" }, updated: 10 });
     expect(repo.list()[0]?.data).toEqual({ title: "récent" });
   });
+
+  test("une modification faite sur une version dépassée est refusée (conflit), même plus récente", () => {
+    const repo = new SqliteNoteRepository(openDatabase(":memory:"));
+    expect(repo.save({ id: "a", data: { title: "10h30" }, updated: 1030, base: 0 })).toBeNull();
+    expect(repo.save({ id: "a", data: { title: "10h35 (PC)" }, updated: 1035, base: 1030 })).toBeNull();
+    // Le téléphone avait gardé la version de 10h30 : sa modification de 11h ne passe pas.
+    const conflict = repo.save({ id: "a", data: { title: "11h (téléphone)" }, updated: 1100, base: 1030 });
+    expect(conflict).toEqual({ id: "a", data: { title: "10h35 (PC)" }, updated: 1035 });
+    expect(repo.list()[0]?.data).toEqual({ title: "10h35 (PC)" });
+    // À jour, elle passe.
+    expect(repo.save({ id: "a", data: { title: "11h" }, updated: 1100, base: 1035 })).toBeNull();
+    expect(repo.list()[0]?.data).toEqual({ title: "11h" });
+  });
 });
 
 describe("parseNote", () => {

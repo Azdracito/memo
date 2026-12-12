@@ -40,7 +40,9 @@
     ta.style.flexGrow = "";
     if (body) body.scrollTop = top;
   }
+  // Aussi quand le texte change sans frappe (version arrivée d'un autre appareil).
   $effect(() => {
+    void n.body;
     if (ta) fit();
   });
 

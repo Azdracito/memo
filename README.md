@@ -78,11 +78,11 @@ tests/                           tests unitaires + parcours OIDC complet avec un
 | Méthode | Route | Rôle |
 |---|---|---|
 | `GET` | `/api/notes` | Toutes les notes |
-| `PUT` | `/api/notes/:id` | Créer ou modifier (`{ data, updated }`) |
+| `PUT` | `/api/notes/:id` | Créer ou modifier (`{ data, updated, base }`) ; `409` si modifiée ailleurs depuis `base` |
 | `DELETE` | `/api/notes/:id` | Supprimer définitivement |
 | `GET` | `/api/me` | Nom et e-mail connectés |
 
-Si deux appareils modifient la même note, la version la plus récente est gardée : un onglet resté ouvert ne peut pas écraser une modification plus récente. L'interface recharge les notes à chaque retour sur l'onglet.
+Chaque modification indique au serveur la version de la note dont elle part (`base`). Si la note a changé sur un autre appareil depuis, le serveur refuse (`409`, avec sa version) au lieu d'écraser : l'interface garde la version du serveur et range la sienne dans une copie « (conflit) ». L'interface recharge les notes au retour sur l'onglet et toutes les 30 s, y compris la note ouverte si elle n'a pas de modification en cours.
 
 **Sécurité.** Flux authorization code + PKCE + `state`. Le cookie de session est `HttpOnly`, `SameSite=Lax` et `Secure` ; seule son empreinte SHA-256 est stockée. Les écritures venant d'un autre site sont refusées, une CSP interdit tout script externe ou inline, et le conteneur tourne en utilisateur non root.
 
@@ -92,7 +92,7 @@ Si deux appareils modifient la même note, la version la plus récente est gard�
 
 ```bash
 bun install
-bun test           # 11 tests, dont un parcours OIDC complet
+bun test           # 14 tests, dont un parcours OIDC complet
 bun run dev        # serveur sur :3000, avec un .env renseigné
 bun run dev:web    # interface sur :5173, qui relaie /api et /auth vers :3000
 bun run build      # web/ → dist/, que le serveur sert

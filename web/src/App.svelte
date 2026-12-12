@@ -41,9 +41,23 @@
   }
 
   // Revenir sur l'onglet recharge les notes (utile si elles ont été modifiées depuis un autre appareil).
+  // Même avec une note ouverte : elle est mise à jour si elle n'a pas de modification en cours.
   function onvisibilitychange() {
-    if (!document.hidden && !hasLayers()) void load();
+    if (!document.hidden) void load();
   }
+  onMount(() => {
+    // Page restaurée par le navigateur (retour arrière, appli rouverte), réseau revenu, ou toutes les 30 s à l'écran.
+    const fresh = () => void load();
+    const onShow = (e: PageTransitionEvent) => e.persisted && fresh();
+    addEventListener("pageshow", onShow);
+    addEventListener("online", fresh);
+    const every = setInterval(() => !document.hidden && fresh(), 30000);
+    return () => {
+      removeEventListener("pageshow", onShow);
+      removeEventListener("online", fresh);
+      clearInterval(every);
+    };
+  });
 </script>
 
 <svelte:window {onkeydown} />
