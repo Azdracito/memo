@@ -120,14 +120,14 @@
   .nw.sel .qa{display:none}
   .nw.sel .note > :first-child{padding-right:16px}
   .nw.on .note{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
-  .t{font-weight:500;font-size:16px;padding:14px 16px 0;overflow-wrap:anywhere}
-  .b{padding:12px 16px 14px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:hidden;font-size:15px;line-height:1.4;color:var(--ink)}
+  .t{font-weight:500;font-size:15px;padding:14px 16px 0;overflow-wrap:anywhere}
+  .b{padding:12px 16px 14px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:hidden;font-size:14px;line-height:1.4;color:var(--ink)}
   .b.ls{white-space:normal}
   /* Texte mis en forme : le HTML vient de toHtml (tout est échappé). */
   .b.rt{white-space:normal}
   .rt :global(div){min-height:1.4em}
-  .rt :global(h1){font-size:19px;font-weight:500;margin:2px 0;line-height:1.3}
-  .rt :global(h2){font-size:17px;font-weight:500;margin:2px 0;line-height:1.3}
+  .rt :global(h1){font-size:17px;font-weight:500;margin:2px 0;line-height:1.3}
+  .rt :global(h2){font-size:15px;font-weight:500;margin:2px 0;line-height:1.3}
   .b.mute{color:var(--mute)}
   .t+.b{padding-top:6px}
   .li{display:flex;gap:8px;align-items:flex-start;padding:1px 0}
