@@ -4,14 +4,15 @@
   import Icon from "./Icon.svelte";
   import { canRedo, canUndo, commit, ed, leaveWith, live, redo, undo } from "../lib/editor.svelte";
   import { back } from "../lib/layers";
-  import { openIndexes, plural, reorderOpen, toggleMode } from "../lib/notes";
+  import { bodyText, openIndexes, plural, reorderOpen, toggleMode } from "../lib/notes";
+  import { fromPlain, toHtml, toMarkup } from "../lib/rich";
   import type { Item, Note } from "../lib/notes";
   import { openSheet } from "../lib/ui.svelte";
 
   let { note: n }: { note: Note } = $props();
 
   let body: HTMLDivElement | undefined = $state();
-  let ta: HTMLTextAreaElement | undefined = $state();
+  let ta: HTMLDivElement | undefined = $state();
 
   const rows = $derived(n.items.map((x, i) => ({ x, i })));
   const open = $derived(rows.filter((r) => !r.x.d));
@@ -30,41 +31,90 @@
     if (ed.isNew) setTimeout(() => (n.list ? item(0) : ta)?.focus(), 60);
   });
 
-  /* ---------- texte ---------- */
-  // La zone de texte grandit avec son contenu et remplit au moins l'écran (mesurée sans l'étirement).
-  // Le temps de la mesure, la zone se replie : on remet le défilement où il était (sinon il remonte en haut).
-  function fit() {
-    if (!ta) return;
-    const top = body?.scrollTop ?? 0;
-    ta.style.flexGrow = "0";
-    ta.style.height = "auto";
-    ta.style.height = Math.max(ta.scrollHeight, innerHeight * 0.4) + "px";
-    ta.style.flexGrow = "";
-    if (body) body.scrollTop = top;
-  }
-  // Aussi quand le texte change sans frappe (version arrivée d'un autre appareil).
+  /* ---------- texte (mis en forme) ---------- */
+  /*
+   * Zone éditable : le contenu est relu en texte mis en forme (rich.ts) à chaque frappe. On ne réécrit
+   * son HTML que si la note change autrement (Annuler, autre appareil), pour ne pas déplacer le curseur.
+   */
+  let shown: string | null = null;
   $effect(() => {
-    void n.body;
-    if (ta) fit();
+    const md = n.body;
+    if (!ta || md === shown) return;
+    ta.innerHTML = toHtml(n.rich ? md : fromPlain(md));
+    shown = md;
   });
+  const emptyText = $derived(!bodyText(n).trim() && !/^#/m.test(n.body));
 
-  /* La zone de texte ne défile pas elle-même (elle grandit) : c'est au panneau d'amener le curseur à l'écran,
-     au-dessus du clavier. Position du curseur mesurée avec une copie invisible du texte jusqu'au curseur. */
+  function onText() {
+    if (!ta) return;
+    const md = toMarkup(ta);
+    shown = md;
+    n.body = md;
+    n.rich = true;
+    showCaret();
+    live();
+    readFormat();
+  }
+  // Collé depuis ailleurs : texte seul (pas de styles ni d'images d'une page web).
+  function onPaste(e: ClipboardEvent) {
+    e.preventDefault();
+    document.execCommand("insertText", false, e.clipboardData?.getData("text/plain") ?? "");
+  }
+
+  /* Barre de mise en forme : titre, sous-titre, normal, gras, italique, souligné. */
+  let fmtOpen = $state(false);
+  const cur = $state({ block: "", b: false, i: false, u: false });
+  let saved: Range | null = null;
+  const inText = (node: Node | null) => !!(ta && node && ta.contains(node));
+  function readFormat() {
+    const s = getSelection();
+    if (!s?.rangeCount || !inText(s.anchorNode)) return;
+    saved = s.getRangeAt(0).cloneRange();
+    cur.block = String(document.queryCommandValue("formatBlock") || "").toLowerCase();
+    cur.b = document.queryCommandState("bold");
+    cur.i = document.queryCommandState("italic");
+    cur.u = document.queryCommandState("underline");
+  }
+  $effect(() => {
+    document.addEventListener("selectionchange", readFormat);
+    return () => document.removeEventListener("selectionchange", readFormat);
+  });
+  function format(cmd: "h1" | "h2" | "div" | "bold" | "italic" | "underline") {
+    if (!ta) return;
+    // Le bouton a pu prendre le focus : on revient dans le texte, à la sélection d'avant.
+    if (!inText(getSelection()?.anchorNode ?? null)) {
+      ta.focus();
+      if (saved) {
+        const s = getSelection();
+        s?.removeAllRanges();
+        s?.addRange(saved);
+      }
+    }
+    if (cmd === "bold" || cmd === "italic" || cmd === "underline") document.execCommand(cmd);
+    // Un titre déjà appliqué, retouché : la ligne redevient normale.
+    else document.execCommand("formatBlock", false, `<${cur.block === cmd ? "div" : cmd}>`);
+    onText();
+  }
+  /** Garde le clavier ouvert : un appui sur la barre ne retire pas le focus du texte. */
+  const keep = (e: Event) => e.preventDefault();
+
+  /* La zone ne défile pas elle-même (elle grandit) : c'est au panneau d'amener le curseur à l'écran, au-dessus du clavier. */
   function showCaret() {
-    if (!ta || !body || document.activeElement !== ta) return;
-    const cs = getComputedStyle(ta);
-    const m = document.createElement("div");
-    for (const p of ["font", "lineHeight", "letterSpacing", "padding", "border", "boxSizing", "wordSpacing", "tabSize"] as const) m.style[p] = cs[p];
-    Object.assign(m.style, { position: "absolute", visibility: "hidden", whiteSpace: "pre-wrap", overflowWrap: "break-word", width: ta.clientWidth + "px", top: "0", left: "-9999px" });
-    m.textContent = ta.value.slice(0, ta.selectionEnd) + "​";
-    document.body.append(m);
-    const y = m.offsetHeight; // bas de la ligne du curseur, depuis le haut de la zone
-    m.remove();
-    const line = parseFloat(cs.lineHeight) || 24;
-    const caret = ta.getBoundingClientRect().top + y;
+    if (!body) return;
+    const s = getSelection();
+    if (!s?.rangeCount || !inText(s.anchorNode)) return;
+    const r = s.getRangeAt(0).cloneRange();
+    r.collapse(false);
+    let rect = r.getBoundingClientRect();
+    if (!rect.height) {
+      // Ligne vide : pas de rectangle pour le curseur, on prend celui de la ligne.
+      const node = r.startContainer;
+      const el = node instanceof Element ? node : node.parentElement;
+      if (el) rect = el.getBoundingClientRect();
+    }
     const view = body.getBoundingClientRect();
-    if (caret > view.bottom - 8) body.scrollTop += caret - view.bottom + 8 + line;
-    else if (caret - line < view.top) body.scrollTop -= view.top - (caret - line) + 8;
+    if (rect.bottom > view.bottom - 8) body.scrollTop += rect.bottom - view.bottom + 8;
+    else if (rect.top < view.top + 8) body.scrollTop -= view.top + 8 - rect.top;
   }
   // Le clavier qui s'ouvre réduit l'écran : on garde le curseur visible.
   $effect(() => {
@@ -301,17 +351,47 @@
           {#if doneOpen}{#each done as r (r.i)}{@render row(r.x, r.i)}{/each}{/if}
         {/if}
       {:else}
-        <textarea bind:this={ta} class="text" placeholder="Note" value={n.body} oninput={(e) => { n.body = e.currentTarget.value; fit(); showCaret(); live(); }}></textarea>
+        <div
+          bind:this={ta}
+          class="text"
+          class:empty={emptyText}
+          contenteditable="true"
+          role="textbox"
+          tabindex="0"
+          aria-multiline="true"
+          aria-label="Note"
+          data-ph="Note"
+          oninput={onText}
+          onpaste={onPaste}
+        ></div>
       {/if}
     </div>
 
-    <div class="bot">
-      <button class="rd" aria-label={n.list ? "Passer en texte" : "Cases à cocher"} onclick={mode}><Icon name={n.list ? "text" : "check"} /></button>
-      <button class="rd" aria-label="Couleur" onclick={() => openSheet({ kind: "color", color: n.color, pick: (c) => { n.color = c; commit(); } })}><Icon name="palette" /></button>
-      <span class="meta">{meta}</span>
-      <button class="rd" aria-label="Annuler" title="Annuler" disabled={!canUndo()} onclick={undo}><Icon name="undo" /></button>
-      <button class="rd" aria-label="Rétablir" title="Rétablir" disabled={!canRedo()} onclick={redo}><Icon name="redo" /></button>
-    </div>
+    {#if fmtOpen && !n.list}
+      <!-- svelte-ignore a11y_no_static_element_interactions -->
+      <div class="bot fmt" role="toolbar" aria-label="Mise en forme" tabindex="-1" onpointerdown={keep} onmousedown={keep}>
+        <button class="fb" class:on={cur.block === "h1"} aria-pressed={cur.block === "h1"} title="Titre" onclick={() => format("h1")}>H1</button>
+        <button class="fb" class:on={cur.block === "h2"} aria-pressed={cur.block === "h2"} title="Sous-titre" onclick={() => format("h2")}>H2</button>
+        <button class="fb" class:on={cur.block !== "h1" && cur.block !== "h2"} title="Texte normal" onclick={() => format("div")}>Aa</button>
+        <span class="vs"></span>
+        <button class="fb b" class:on={cur.b} aria-pressed={cur.b} title="Gras" onclick={() => format("bold")}>B</button>
+        <button class="fb i" class:on={cur.i} aria-pressed={cur.i} title="Italique" onclick={() => format("italic")}>I</button>
+        <button class="fb u" class:on={cur.u} aria-pressed={cur.u} title="Souligné" onclick={() => format("underline")}>U</button>
+        <span class="sp"></span>
+        <button class="fb" aria-label="Fermer la mise en forme" title="Fermer" onclick={() => (fmtOpen = false)}><Icon name="close" /></button>
+      </div>
+    {:else}
+      <div class="bot">
+        <button class="rd" aria-label={n.list ? "Passer en texte" : "Cases à cocher"} onclick={mode}><Icon name={n.list ? "text" : "check"} /></button>
+        <button class="rd" aria-label="Couleur" onclick={() => openSheet({ kind: "color", color: n.color, pick: (c) => { n.color = c; commit(); } })}><Icon name="palette" /></button>
+        {#if !n.list}
+          <button class="rd" aria-label="Mise en forme" title="Mise en forme" onpointerdown={keep} onmousedown={keep} onclick={() => { fmtOpen = true; readFormat(); }}><Icon name="format" /></button>
+        {/if}
+        <span class="meta">{meta}</span>
+        <button class="rd" aria-label="Annuler" title="Annuler" disabled={!canUndo()} onclick={undo}><Icon name="undo" /></button>
+        <button class="rd" aria-label="Rétablir" title="Rétablir" disabled={!canRedo()} onclick={redo}><Icon name="redo" /></button>
+      </div>
+    {/if}
   </div>
 </div>
 
@@ -331,8 +411,19 @@
   .trow{display:flex;align-items:center;gap:4px;margin-right:-12px}
   .trow .title{flex:1}
   .title{font-size:24px;padding:14px 0 10px}
-  .title::placeholder,.text::placeholder{color:var(--mute)}
-  .text{resize:none;min-height:40vh;flex-grow:1;font-size:16px;line-height:1.5;display:block}
+  .title::placeholder{color:var(--mute)}
+  .text{position:relative;min-height:40vh;flex-grow:1;font-size:16px;line-height:1.5;outline:0;overflow-wrap:anywhere;white-space:pre-wrap;padding-bottom:24px}
+  .text.empty::before{content:attr(data-ph);position:absolute;color:var(--mute);pointer-events:none}
+  .text :global(h1){font-size:24px;line-height:1.3;font-weight:500;margin:6px 0 2px}
+  .text :global(h2){font-size:19px;line-height:1.35;font-weight:500;margin:4px 0 2px}
+  .text :global(div),.text :global(p){margin:0}
+  /* Barre de mise en forme (à la place de la barre du bas). */
+  .fmt{gap:2px}
+  .fb{min-width:48px;height:48px;border-radius:24px;display:grid;place-items:center;font-size:17px;font-weight:500;color:var(--ink)}
+  .fb.on{background:var(--acc);color:var(--on)}
+  .fb.b{font-weight:800}.fb.i{font-style:italic;font-family:Georgia,serif}.fb.u{text-decoration:underline}
+  .vs{width:1px;height:28px;background:var(--line);margin:0 4px}
+
 
   .eli{display:flex;align-items:flex-start;padding:2px 0;gap:4px;min-height:44px;margin-left:-22px;transition:transform .15s}
   /* Poignée pour réordonner : visible au survol (souris), toujours un peu visible au doigt ; pas sur les éléments cochés. */

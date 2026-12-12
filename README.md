@@ -92,7 +92,7 @@ Chaque modification indique au serveur la version de la note dont elle part (`ba
 
 ```bash
 bun install
-bun test           # 14 tests, dont un parcours OIDC complet
+bun test           # 18 tests, dont un parcours OIDC complet
 bun run dev        # serveur sur :3000, avec un .env renseigné
 bun run dev:web    # interface sur :5173, qui relaie /api et /auth vers :3000
 bun run build      # web/ → dist/, que le serveur sert

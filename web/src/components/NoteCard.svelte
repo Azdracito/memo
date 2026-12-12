@@ -2,7 +2,8 @@
 <script lang="ts">
   import Icon from "./Icon.svelte";
   import { openEd } from "../lib/editor.svelte";
-  import { clone, norm, plural } from "../lib/notes";
+  import { bodyText, clone, norm, plural } from "../lib/notes";
+  import { toHtml } from "../lib/rich";
   import type { Note } from "../lib/notes";
   import { drop, duplicate, save } from "../lib/store.svelte";
   import { isSelected, selecting, startSelect, toggleSelect } from "../lib/selection.svelte";
@@ -12,7 +13,7 @@
 
   const open = $derived(n.items.filter((x) => !x.d));
   const done = $derived(n.items.filter((x) => x.d));
-  const isEmpty = $derived(!n.title && !n.body && !n.items.length);
+  const isEmpty = $derived(!n.title && !bodyText(n).trim() && !n.items.length);
 
   /* Appui long (0,45 s sans bouger) : sélectionne la note ; le clic qui suit est ignoré. */
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -91,7 +92,7 @@
         {#if done.length}<div class="more">+ {plural(done.length, "élément")} {done.length > 1 ? "cochés" : "coché"}</div>{/if}
       </div>
     {:else if !n.list && n.body}
-      <div class="b">{n.body}</div>
+      {#if n.rich}<div class="b rt">{@html toHtml(n.body)}</div>{:else}<div class="b">{n.body}</div>{/if}
     {/if}
     {#if isEmpty}<div class="b mute">Note vide</div>{/if}
   </button>
@@ -122,6 +123,11 @@
   .t{font-weight:500;font-size:16px;padding:14px 16px 0;overflow-wrap:anywhere}
   .b{padding:12px 16px 14px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:hidden;font-size:15px;line-height:1.4;color:var(--ink)}
   .b.ls{white-space:normal}
+  /* Texte mis en forme : le HTML vient de toHtml (tout est échappé). */
+  .b.rt{white-space:normal}
+  .rt :global(div){min-height:1.4em}
+  .rt :global(h1){font-size:19px;font-weight:500;margin:2px 0;line-height:1.3}
+  .rt :global(h2){font-size:17px;font-weight:500;margin:2px 0;line-height:1.3}
   .b.mute{color:var(--mute)}
   .t+.b{padding-top:6px}
   .li{display:flex;gap:8px;align-items:flex-start;padding:1px 0}

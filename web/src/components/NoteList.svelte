@@ -3,6 +3,7 @@
   import Icon from "./Icon.svelte";
   import NoteCard from "./NoteCard.svelte";
   import { exitSelect, sel } from "../lib/selection.svelte";
+  import { bodyText } from "../lib/notes";
   import { db, drop, prefs } from "../lib/store.svelte";
   import { openSheet, ui } from "../lib/ui.svelte";
 
@@ -12,7 +13,7 @@
   const notes = $derived.by(() => {
     const key = prefs.sort === "cre" ? "created" : "updated";
     const all = Object.values(db.notes).sort((a, b) => b[key] - a[key]);
-    if (q) return all.filter((n) => !n.trashed && [n.title, n.body, ...n.items.map((x) => x.t)].join(" ").toLowerCase().includes(q));
+    if (q) return all.filter((n) => !n.trashed && [n.title, bodyText(n), ...n.items.map((x) => x.t)].join(" ").toLowerCase().includes(q));
     if (ui.view === "trash") return all.filter((n) => n.trashed);
     if (ui.view === "archive") return all.filter((n) => n.archived && !n.trashed);
     return all.filter((n) => !n.archived && !n.trashed);
