@@ -2,7 +2,7 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
   import Icon from "./Icon.svelte";
-  import { commit, ed, leaveWith, live } from "../lib/editor.svelte";
+  import { canRedo, canUndo, commit, ed, leaveWith, live, redo, undo } from "../lib/editor.svelte";
   import { back } from "../lib/layers";
   import { openIndexes, plural, reorderOpen, toggleMode } from "../lib/notes";
   import type { Item, Note } from "../lib/notes";
@@ -16,6 +16,8 @@
   const rows = $derived(n.items.map((x, i) => ({ x, i })));
   const open = $derived(rows.filter((r) => !r.x.d));
   const done = $derived(rows.filter((r) => r.x.d));
+  /** Éléments cochés affichés (repliables). */
+  let doneOpen = $state(true);
   const meta = $derived.by(() => {
     if (ed.isNew) return "";
     const d = new Date(n.updated);
@@ -134,7 +136,7 @@
     el.style.height = el.scrollHeight + "px";
     if (body) body.scrollTop = top;
   }
-  function grow(el: HTMLTextAreaElement) {
+  function grow(el: HTMLTextAreaElement, _text: string) {
     size(el);
     // Largeur changée (rotation, fenêtre) : les retours à la ligne aussi.
     let w = el.clientWidth;
@@ -145,7 +147,8 @@
       }
     });
     ro.observe(el);
-    return { destroy: () => ro.disconnect() };
+    // Texte changé sans frappe (Annuler, version d'un autre appareil) : nouvelle hauteur.
+    return { update: () => size(el), destroy: () => ro.disconnect() };
   }
 
   async function itemKey(e: KeyboardEvent, i: number) {
@@ -267,8 +270,8 @@
   <div class="eli" class:d={x.d}>
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <span class="dh" aria-hidden="true" title="Déplacer (ou Alt + ↑ / ↓)" onpointerdown={drag}><Icon name="drag" /></span>
-    <button class="cb" aria-label="Cocher" onclick={() => check(i)}><Icon name={x.d ? "check" : "box"} /></button>
-    <textarea data-it={i} rows="1" value={x.t} enterkeyhint="next" use:grow oninput={(e) => edit(i, e.currentTarget)} onkeydown={(e) => itemKey(e, i)}></textarea>
+    <button class="cb" aria-label={x.d ? "Décocher" : "Cocher"} onclick={() => check(i)}><Icon name={x.d ? "checkf" : "box"} /></button>
+    <textarea data-it={i} rows="1" value={x.t} enterkeyhint="next" use:grow={x.t} oninput={(e) => edit(i, e.currentTarget)} onkeydown={(e) => itemKey(e, i)}></textarea>
     <button class="x" aria-label="Supprimer l'élément" onclick={() => remove(i)}><Icon name="close" /></button>
   </div>
 {/snippet}
@@ -284,13 +287,18 @@
     </div>
 
     <div class="body" bind:this={body}>
-      <input class="title" placeholder="Titre" value={n.title} enterkeyhint="next" oninput={(e) => { n.title = e.currentTarget.value; live(); }} onkeydown={titleKey} />
+      <div class="trow">
+        <input class="title" placeholder="Titre" value={n.title} enterkeyhint="next" oninput={(e) => { n.title = e.currentTarget.value; live(); }} onkeydown={titleKey} />
+        <button class="ib" aria-label="Plus d'options" onclick={() => openSheet({ kind: "more" })}><Icon name="more" /></button>
+      </div>
       {#if n.list}
         {#each open as r (r.i)}{@render row(r.x, r.i)}{/each}
         <button class="addi" onclick={add}><Icon name="plus" />Élément de liste</button>
         {#if done.length}
-          <div class="dsep">{plural(done.length, "élément")} {done.length > 1 ? "cochés" : "coché"}</div>
-          {#each done as r (r.i)}{@render row(r.x, r.i)}{/each}
+          <button class="dsep" class:shut={!doneOpen} aria-expanded={doneOpen} onclick={() => (doneOpen = !doneOpen)}>
+            <Icon name="expand" />{plural(done.length, "élément")} {done.length > 1 ? "cochés" : "coché"}
+          </button>
+          {#if doneOpen}{#each done as r (r.i)}{@render row(r.x, r.i)}{/each}{/if}
         {/if}
       {:else}
         <textarea bind:this={ta} class="text" placeholder="Note" value={n.body} oninput={(e) => { n.body = e.currentTarget.value; fit(); showCaret(); live(); }}></textarea>
@@ -301,7 +309,8 @@
       <button class="rd" aria-label={n.list ? "Passer en texte" : "Cases à cocher"} onclick={mode}><Icon name={n.list ? "text" : "check"} /></button>
       <button class="rd" aria-label="Couleur" onclick={() => openSheet({ kind: "color", color: n.color, pick: (c) => { n.color = c; commit(); } })}><Icon name="palette" /></button>
       <span class="meta">{meta}</span>
-      <button class="rd" aria-label="Plus d'options" onclick={() => openSheet({ kind: "more" })}><Icon name="more" /></button>
+      <button class="rd" aria-label="Annuler" title="Annuler" disabled={!canUndo()} onclick={undo}><Icon name="undo" /></button>
+      <button class="rd" aria-label="Rétablir" title="Rétablir" disabled={!canRedo()} onclick={redo}><Icon name="redo" /></button>
     </div>
   </div>
 </div>
@@ -319,6 +328,8 @@
 
   .body{overflow-y:auto;overscroll-behavior:contain;padding:8px 22px 12px;flex:1;display:flex;flex-direction:column}
   .body > *{flex-shrink:0}
+  .trow{display:flex;align-items:center;gap:4px;margin-right:-12px}
+  .trow .title{flex:1}
   .title{font-size:24px;padding:14px 0 10px}
   .title::placeholder,.text::placeholder{color:var(--mute)}
   .text{resize:none;min-height:40vh;flex-grow:1;font-size:16px;line-height:1.5;display:block}
@@ -339,10 +350,13 @@
   .eli:focus-within .x,.eli:hover .x{opacity:1}
   @media(hover:none){.x{opacity:.7}}
   .addi{color:var(--mute);display:flex;align-items:center;gap:12px;min-height:44px;margin-left:10px}
-  .dsep{font-size:14px;color:var(--mute);border-top:1px solid var(--line);margin:8px 0 4px;padding-top:10px}
+  .dsep{display:flex;align-items:center;gap:14px;width:calc(100% + 14px);margin:10px 0 2px -14px;padding:8px 0;font-size:15px;color:var(--mute);text-align:left}
+  .dsep :global(svg){transition:transform .15s}
+  .dsep.shut :global(svg){transform:rotate(-90deg)}
 
   .bot{display:flex;align-items:center;gap:10px;padding:8px 14px 12px}
   .rd{width:52px;height:52px;border-radius:50%;background:var(--btn);display:grid;place-items:center;color:var(--ink)}
   .ed.cl .rd{background:rgba(127,127,127,.2)}
+  .rd:disabled{opacity:.38;cursor:default}
   .meta{flex:1;text-align:center;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>

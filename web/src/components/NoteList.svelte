@@ -63,7 +63,7 @@
   <div class="empty"><Icon name={empty[0]} />{empty[1]}</div>
 {:else}
   {#if pinned.length}
-    <div class="sec">Épinglées</div>
+    <div class="sec">Notes épinglées</div>
     <div class="grid" class:lv={prefs.list}>{#each pinned as n (n.id)}<NoteCard {n} />{/each}</div>
     {#if others.length}<div class="sec">Autres</div>{/if}
   {/if}
@@ -73,7 +73,7 @@
 {/if}
 
 <style>
-  .sec{font-size:12px;font-weight:500;color:var(--mute);margin:10px auto 8px;padding-left:6px;max-width:1240px;letter-spacing:.02em}
+  .sec{font-size:14px;font-weight:500;color:var(--mute);margin:14px auto 12px;padding-left:6px;max-width:1240px;letter-spacing:.02em}
   .grid{columns:2;column-gap:10px;max-width:1240px;margin:0 auto 12px}
   @media(min-width:700px){.grid{columns:220px;column-gap:14px}}
   .grid.lv{columns:1;max-width:640px}

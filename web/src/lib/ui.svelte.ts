@@ -12,6 +12,7 @@ export type SheetState =
   | { kind: "confirm"; msg: string; ok: string; run: () => void }
   | { kind: "color"; color: string; pick: (c: string) => void }
   | { kind: "account" }
+  | { kind: "menu"; items: [icon: string, label: string, run: () => void][] } // liste d'actions
   | { kind: "more" } // options de la note ouverte
   | { kind: "trashed"; id: string }; // note de la corbeille
 

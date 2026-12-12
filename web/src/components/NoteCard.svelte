@@ -95,7 +95,6 @@
     {/if}
     {#if isEmpty}<div class="b mute">Note vide</div>{/if}
   </button>
-  {#if picked}<span class="ck"><Icon name="tick" /></span>{/if}
   <div class="qa">
     {#if n.trashed}
       <button title="Restaurer" aria-label="Restaurer" onclick={restore}><Icon name="restore" /></button>
@@ -112,18 +111,16 @@
 
 <style>
   .nw{position:relative;break-inside:avoid;margin-bottom:10px}
-  .note{border:1px solid var(--line);border-radius:12px;background:var(--c,transparent);overflow:hidden;cursor:pointer;display:block;width:100%;text-align:left}
+  .note{border:1px solid var(--line);border-radius:12px;background:var(--c,var(--card));overflow:hidden;cursor:pointer;display:block;width:100%;text-align:left}
   .nw.cl .note{border-color:transparent}
   /* Pas de loupe ni de menu « copier » pendant l'appui long. */
   .note{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
   /* Sélection : les actions de la carte laissent la place ; la note choisie est entourée et cochée. */
   .nw.sel .qa{display:none}
-  .nw.sel .note > :first-child{padding-right:14px}
-  .nw.on .note{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
-  .ck{position:absolute;top:-7px;left:-7px;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--bg);pointer-events:none}
-  .ck :global(svg){width:16px;height:16px}
-  .t{font-weight:500;font-size:16px;padding:12px 14px 0;overflow-wrap:anywhere}
-  .b{padding:10px 14px 12px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:hidden;font-size:14px;line-height:1.4;color:var(--ink)}
+  .nw.sel .note > :first-child{padding-right:16px}
+  .nw.on .note{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+  .t{font-weight:500;font-size:16px;padding:14px 16px 0;overflow-wrap:anywhere}
+  .b{padding:12px 16px 14px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:hidden;font-size:15px;line-height:1.4;color:var(--ink)}
   .b.ls{white-space:normal}
   .b.mute{color:var(--mute)}
   .t+.b{padding-top:6px}

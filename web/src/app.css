@@ -8,7 +8,7 @@
 :root{color-scheme:light dark;
   --bg:light-dark(#fff,#28292c);--ed:light-dark(#fff,#202124);--ink:light-dark(#1f1f1f,#e3e3e3);--mute:light-dark(#444746,#c4c7c5);
   --line:light-dark(#dadce0,#5f6368);--pill:light-dark(#eef1f5,#46474a);--btn:light-dark(#eef1f5,#3a3b3e);--hov:light-dark(#f1f3f4,#36373a);
-  --sheet:light-dark(#fff,#2d2e31);
+  --sheet:light-dark(#fff,#2d2e31);--card:light-dark(#fff,#1f1f21);
   /* accent : fond jaune pâle, texte noir dessus */
   --acc:#feefc3;--on:#1f1f1f}
 *{box-sizing:border-box;min-width:0}

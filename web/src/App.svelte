@@ -69,7 +69,7 @@
   <Nav />
   <main><NoteList /></main>
 </div>
-{#if !selecting()}<Fab />{/if}
+<Fab />
 {#if ed.note}<Editor note={ed.note} />{/if}
 {#if ui.sheet}<Sheet sheet={ui.sheet} />{/if}
 <Toast />

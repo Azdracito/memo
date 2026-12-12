@@ -13,7 +13,17 @@ export const ed = $state({
   skip: false,
   /** Dernière version envoyée (JSON), pour ne pas renvoyer une note inchangée. */
   saved: "",
+  /** Versions successives de la note (sans la date) pour Annuler / Rétablir ; `at` : la version affichée. */
+  steps: [] as string[],
+  at: 0,
+  /** Modifiée depuis le dernier enregistrement (frappe en attente). */
+  dirty: false,
 });
+const snap = (n: Note) => JSON.stringify({ ...n, updated: 0 });
+function resetSteps(n: Note) {
+  ed.steps = [snap(n)];
+  ed.at = 0;
+}
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 function store(n: Note) {
@@ -21,6 +31,13 @@ function store(n: Note) {
   put(clone(n));
   void flush();
   ed.saved = JSON.stringify(n);
+  ed.dirty = false;
+  // Nouvelle version : elle remplace ce qui avait été annulé.
+  const s = snap(n);
+  if (s !== ed.steps[ed.at]) {
+    ed.steps = [...ed.steps.slice(Math.max(0, ed.at - 99), ed.at + 1), s];
+    ed.at = ed.steps.length - 1;
+  }
 }
 
 /** Ouvre une note existante (`id`) ou une nouvelle (`init`). */
@@ -32,6 +49,8 @@ export function openEd(id: string | null, init: Partial<Note> = {}, replace = fa
   ed.skip = false;
   editing.id = ed.note.id;
   editing.refresh = refresh;
+  ed.dirty = false;
+  resetSteps(ed.note);
   ed.saved = JSON.stringify(ed.note);
   openLayer("note", closeEd, replace);
 }
@@ -47,6 +66,7 @@ export function commit() {
 /** À appeler à chaque frappe : enregistre un peu plus tard. */
 export function live() {
   clearTimeout(timer);
+  ed.dirty = true;
   timer = setTimeout(commit, 500);
 }
 
@@ -61,6 +81,8 @@ function refresh(n: Note, force = false): boolean {
   clearTimeout(timer);
   Object.assign(cur, norm(n));
   ed.saved = JSON.stringify(cur);
+  ed.dirty = false;
+  resetSteps(cur);
   return true;
 }
 
@@ -93,4 +115,26 @@ export function leaveWith(change: (n: Note) => void, msg: string) {
   ed.skip = true;
   backTo("note");
   toast(msg, () => save(norm(prev)));
+}
+
+/* ---------- Annuler / Rétablir ---------- */
+export const canUndo = () => ed.at > 0 || ed.dirty;
+export const canRedo = () => ed.at < ed.steps.length - 1 && !ed.dirty;
+
+function goTo(at: number) {
+  const n = ed.note;
+  const s = ed.steps[at];
+  if (!n || s === undefined) return;
+  ed.at = at;
+  const { updated: _, ...rest } = JSON.parse(s) as Note;
+  Object.assign(n, rest);
+  store(n); // version déjà dans la liste : rien n'est ajouté
+}
+export function undo() {
+  // Une frappe pas encore enregistrée devient d'abord une version, pour pouvoir y revenir.
+  if (ed.dirty) commit();
+  if (ed.at > 0) goTo(ed.at - 1);
+}
+export function redo() {
+  if (canRedo()) goTo(ed.at + 1);
 }

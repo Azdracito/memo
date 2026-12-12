@@ -109,6 +109,11 @@
       </div>
       <button class="opt" onclick={logout}><Icon name="logout" />Se déconnecter</button>
 
+    {:else if sheet.kind === "menu"}
+      {#each sheet.items as [icon, label, run] (label)}
+        <button class="opt" onclick={() => accept(run)}><Icon name={icon} />{label}</button>
+      {/each}
+
     {:else if sheet.kind === "more"}
       <button class="opt" onclick={trashOpen}><Icon name="trash" />Supprimer</button>
       <button class="opt" onclick={copyOpen}><Icon name="copy" />Créer une copie</button>
