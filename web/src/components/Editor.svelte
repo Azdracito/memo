@@ -89,7 +89,7 @@
   }
 
   /* ---------- éléments de la liste ---------- */
-  const item = (i: number) => body?.querySelector<HTMLInputElement>(`[data-it="${i}"]`) ?? null;
+  const item = (i: number) => body?.querySelector<HTMLTextAreaElement>(`[data-it="${i}"]`) ?? null;
   /** Place le curseur dans l'élément `i` (à la position `caret`, ou à la fin). */
   function focusItem(i: number, caret?: number) {
     const inp = item(i);
@@ -102,7 +102,7 @@
   async function add() {
     n.items.push({ t: "", d: false });
     await tick();
-    const ins = body?.querySelectorAll<HTMLInputElement>(".eli:not(.d) input");
+    const ins = body?.querySelectorAll<HTMLTextAreaElement>(".eli:not(.d) textarea");
     ins?.[ins.length - 1]?.focus();
   }
   function check(i: number) {
@@ -113,13 +113,41 @@
     n.items.splice(i, 1);
     commit();
   }
-  function edit(i: number, value: string) {
-    n.items[i]!.t = value;
+  function edit(i: number, el: HTMLTextAreaElement) {
+    // Un élément tient sur une seule ligne logique (Entrée en crée un autre) : un retour collé devient une espace.
+    if (/\n/.test(el.value)) {
+      const p = el.selectionStart;
+      el.value = el.value.replace(/\r?\n/g, " ");
+      el.setSelectionRange(p, p);
+    }
+    n.items[i]!.t = el.value;
+    size(el);
     live();
   }
 
+  /* Un texte long passe à la ligne au lieu de glisser sous la croix : la zone prend la hauteur de son contenu. */
+  function size(el: HTMLTextAreaElement) {
+    const top = body?.scrollTop ?? 0;
+    el.style.height = "auto";
+    el.style.height = el.scrollHeight + "px";
+    if (body) body.scrollTop = top;
+  }
+  function grow(el: HTMLTextAreaElement) {
+    size(el);
+    // Largeur changée (rotation, fenêtre) : les retours à la ligne aussi.
+    let w = el.clientWidth;
+    const ro = new ResizeObserver(() => {
+      if (el.clientWidth !== w) {
+        w = el.clientWidth;
+        size(el);
+      }
+    });
+    ro.observe(el);
+    return { destroy: () => ro.disconnect() };
+  }
+
   async function itemKey(e: KeyboardEvent, i: number) {
-    const input = e.currentTarget as HTMLInputElement;
+    const input = e.currentTarget as HTMLTextAreaElement;
     if (e.key === "Enter") {
       // Nouvel élément juste en dessous.
       e.preventDefault();
@@ -202,7 +230,7 @@
       h.removeEventListener("pointerup", end);
       h.removeEventListener("pointercancel", end);
       if (to !== from) {
-        const order = els.map((r) => Number(r.querySelector("input")?.dataset.it));
+        const order = els.map((r) => Number(r.querySelector("textarea")?.dataset.it));
         const [m] = order.splice(from, 1);
         order.splice(to, 0, m!);
         n.items = reorderOpen(n.items, order);
@@ -238,7 +266,7 @@
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <span class="dh" aria-hidden="true" title="Déplacer (ou Alt + ↑ / ↓)" onpointerdown={drag}><Icon name="drag" /></span>
     <button class="cb" aria-label="Cocher" onclick={() => check(i)}><Icon name={x.d ? "check" : "box"} /></button>
-    <input data-it={i} value={x.t} enterkeyhint="next" oninput={(e) => edit(i, e.currentTarget.value)} onkeydown={(e) => itemKey(e, i)} />
+    <textarea data-it={i} rows="1" value={x.t} enterkeyhint="next" use:grow oninput={(e) => edit(i, e.currentTarget)} onkeydown={(e) => itemKey(e, i)}></textarea>
     <button class="x" aria-label="Supprimer l'élément" onclick={() => remove(i)}><Icon name="close" /></button>
   </div>
 {/snippet}
@@ -293,7 +321,7 @@
   .title::placeholder,.text::placeholder{color:var(--mute)}
   .text{resize:none;min-height:40vh;flex-grow:1;font-size:16px;line-height:1.5;display:block}
 
-  .eli{display:flex;align-items:center;gap:4px;min-height:44px;margin-left:-22px;transition:transform .15s}
+  .eli{display:flex;align-items:flex-start;padding:2px 0;gap:4px;min-height:44px;margin-left:-22px;transition:transform .15s}
   /* Poignée pour réordonner : visible au survol (souris), toujours un peu visible au doigt ; pas sur les éléments cochés. */
   .dh{width:20px;height:40px;flex:none;display:grid;place-items:center;color:var(--mute);cursor:grab;touch-action:none;opacity:0}
   .dh :global(svg){width:18px;height:18px}
@@ -302,10 +330,10 @@
   @media(hover:none){.dh{opacity:.6}}
   .eli:global(.drag){position:relative;z-index:1;transition:none;background:var(--c,var(--ed));box-shadow:0 2px 10px rgba(0,0,0,.25);border-radius:8px}
   .eli:global(.drag) .dh{cursor:grabbing;opacity:1}
-  .cb{width:40px;height:40px;display:grid;place-items:center;color:var(--mute)}
-  .eli input{font-size:16px;padding:6px 0}
-  .eli.d input{text-decoration:line-through;color:var(--mute)}
-  .x{width:40px;height:40px;display:grid;place-items:center;color:var(--mute);opacity:0}
+  .cb{flex:none;width:40px;height:40px;display:grid;place-items:center;color:var(--mute)}
+  .eli textarea{flex:1;min-width:0;resize:none;overflow:hidden;font-size:16px;line-height:24px;padding:8px 0;overflow-wrap:anywhere}
+  .eli.d textarea{text-decoration:line-through;color:var(--mute)}
+  .x{flex:none;width:40px;height:40px;display:grid;place-items:center;color:var(--mute);opacity:0}
   .eli:focus-within .x,.eli:hover .x{opacity:1}
   @media(hover:none){.x{opacity:.7}}
   .addi{color:var(--mute);display:flex;align-items:center;gap:12px;min-height:44px;margin-left:10px}
