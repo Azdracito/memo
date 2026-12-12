@@ -30,15 +30,44 @@
 
   /* ---------- texte ---------- */
   // La zone de texte grandit avec son contenu et remplit au moins l'écran (mesurée sans l'étirement).
+  // Le temps de la mesure, la zone se replie : on remet le défilement où il était (sinon il remonte en haut).
   function fit() {
     if (!ta) return;
+    const top = body?.scrollTop ?? 0;
     ta.style.flexGrow = "0";
     ta.style.height = "auto";
     ta.style.height = Math.max(ta.scrollHeight, innerHeight * 0.4) + "px";
     ta.style.flexGrow = "";
+    if (body) body.scrollTop = top;
   }
   $effect(() => {
     if (ta) fit();
+  });
+
+  /* La zone de texte ne défile pas elle-même (elle grandit) : c'est au panneau d'amener le curseur à l'écran,
+     au-dessus du clavier. Position du curseur mesurée avec une copie invisible du texte jusqu'au curseur. */
+  function showCaret() {
+    if (!ta || !body || document.activeElement !== ta) return;
+    const cs = getComputedStyle(ta);
+    const m = document.createElement("div");
+    for (const p of ["font", "lineHeight", "letterSpacing", "padding", "border", "boxSizing", "wordSpacing", "tabSize"] as const) m.style[p] = cs[p];
+    Object.assign(m.style, { position: "absolute", visibility: "hidden", whiteSpace: "pre-wrap", overflowWrap: "break-word", width: ta.clientWidth + "px", top: "0", left: "-9999px" });
+    m.textContent = ta.value.slice(0, ta.selectionEnd) + "​";
+    document.body.append(m);
+    const y = m.offsetHeight; // bas de la ligne du curseur, depuis le haut de la zone
+    m.remove();
+    const line = parseFloat(cs.lineHeight) || 24;
+    const caret = ta.getBoundingClientRect().top + y;
+    const view = body.getBoundingClientRect();
+    if (caret > view.bottom - 8) body.scrollTop += caret - view.bottom + 8 + line;
+    else if (caret - line < view.top) body.scrollTop -= view.top - (caret - line) + 8;
+  }
+  // Le clavier qui s'ouvre réduit l'écran : on garde le curseur visible.
+  $effect(() => {
+    const vv = window.visualViewport;
+    const onResize = () => requestAnimationFrame(showCaret);
+    vv?.addEventListener("resize", onResize);
+    return () => vv?.removeEventListener("resize", onResize);
   });
 
   function titleKey(e: KeyboardEvent) {
@@ -234,7 +263,7 @@
           {#each done as r (r.i)}{@render row(r.x, r.i)}{/each}
         {/if}
       {:else}
-        <textarea bind:this={ta} class="text" placeholder="Note" value={n.body} oninput={(e) => { n.body = e.currentTarget.value; fit(); live(); }}></textarea>
+        <textarea bind:this={ta} class="text" placeholder="Note" value={n.body} oninput={(e) => { n.body = e.currentTarget.value; fit(); showCaret(); live(); }}></textarea>
       {/if}
     </div>
 
